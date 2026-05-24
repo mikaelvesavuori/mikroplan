@@ -1,6 +1,6 @@
 {
   "name": "mikroplan",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Minimalist, local-first Kanban tool for people who want it painless and simple.",
   "type": "module",
   "license": "MIT",
