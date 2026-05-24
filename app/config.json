@@ -1,0 +1,15 @@
+{
+  "mode": "local",
+  "apiBaseUrl": "http://127.0.0.1:3000",
+  "auth": {
+    "enabled": false,
+    "mode": "local",
+    "routes": {
+      "logout": "/api/auth/logout",
+      "magicLink": "/api/auth/magic-link",
+      "me": "/api/auth/me",
+      "verify": "/api/auth/verify"
+    }
+  },
+  "authEnabled": false
+}

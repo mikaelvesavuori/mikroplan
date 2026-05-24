@@ -1,0 +1,47 @@
+---
+title: MikroPlan
+description: Local-first Kanban for focused work.
+template: splash
+hero:
+  tagline: Minimalist, local-first Kanban tool for people who want it painless and simple..
+  image:
+    light: ../../assets/logo.svg
+    dark: ../../assets/logo.svg
+  actions:
+    - text: Get Started
+      link: /plan/docs/getting-started/intro
+      icon: rocket
+    - text: Installation
+      link: /plan/docs/getting-started/installation
+      icon: laptop
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Getting Started" icon="open-book">
+    Set up MikroPlan and start planning.
+
+    <LinkCard title="What is MikroPlan?" href="/plan/docs/getting-started/intro" />
+    <LinkCard title="Installation" href="/plan/docs/getting-started/installation" />
+  </Card>
+
+  <Card title="Guides" icon="puzzle">
+    Deep dives into MikroPlan features.
+
+    <LinkCard title="Configuration" href="/plan/docs/guides/configuration" />
+    <LinkCard title="Boards and Work Items" href="/plan/docs/guides/boards-and-work-items" />
+    <LinkCard title="Filtering and Commands" href="/plan/docs/guides/filtering-and-command-palette" />
+    <LinkCard title="Local Data and Backups" href="/plan/docs/guides/local-data-and-backups" />
+    <LinkCard title="Authentication" href="/plan/docs/guides/authentication" />
+    <LinkCard title="Deployment" href="/plan/docs/guides/deployment" />
+  </Card>
+
+  <Card title="References" icon="document">
+    Complete API and configuration documentation.
+
+    <LinkCard title="Architecture" href="/plan/docs/reference/architecture" />
+    <LinkCard title="API Reference" href="/plan/docs/reference/api" />
+    <LinkCard title="Comparison" href="/plan/docs/reference/comparison" />
+  </Card>
+</CardGrid>

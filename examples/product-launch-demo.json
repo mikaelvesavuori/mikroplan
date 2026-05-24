@@ -1,0 +1,712 @@
+{
+  "schemaVersion": 1,
+  "activeBoardId": "board_product_launch_demo",
+  "assets": [],
+  "boards": [
+    {
+      "id": "board_product_launch_demo",
+      "name": "Product Launch",
+      "description": "A demo board for planning a focused product launch from narrative and scope through launch day and follow-up.",
+      "accent": "#1665d8",
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    }
+  ],
+  "columns": [
+    {
+      "id": "column_research",
+      "boardId": "board_product_launch_demo",
+      "title": "Research",
+      "orderIndex": 0,
+      "wipLimit": null,
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    },
+    {
+      "id": "column_planning",
+      "boardId": "board_product_launch_demo",
+      "title": "Planning",
+      "orderIndex": 1,
+      "wipLimit": 5,
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    },
+    {
+      "id": "column_build",
+      "boardId": "board_product_launch_demo",
+      "title": "Build",
+      "orderIndex": 2,
+      "wipLimit": 4,
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    },
+    {
+      "id": "column_review",
+      "boardId": "board_product_launch_demo",
+      "title": "Review",
+      "orderIndex": 3,
+      "wipLimit": 3,
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    },
+    {
+      "id": "column_launch",
+      "boardId": "board_product_launch_demo",
+      "title": "Launch",
+      "orderIndex": 4,
+      "wipLimit": null,
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    },
+    {
+      "id": "column_live",
+      "boardId": "board_product_launch_demo",
+      "title": "Live",
+      "orderIndex": 5,
+      "wipLimit": null,
+      "archived": false,
+      "createdAt": "2026-05-23T09:00:00.000Z",
+      "updatedAt": "2026-05-23T09:00:00.000Z"
+    }
+  ],
+  "cards": [
+    {
+      "id": "card_launch_narrative",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_research",
+      "title": "Define launch narrative",
+      "description": "Write the short version of why this launch matters, who it is for, and what changes on launch day.",
+      "orderIndex": 0,
+      "labelIds": ["label_strategy", "label_marketing"],
+      "checklist": [
+        {
+          "id": "check_launch_narrative_audience",
+          "text": "Pick primary audience",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_launch_narrative_message",
+          "text": "Draft one-sentence positioning",
+          "done": true,
+          "orderIndex": 1
+        },
+        {
+          "id": "check_launch_narrative_review",
+          "text": "Review with product and marketing",
+          "done": false,
+          "orderIndex": 2
+        }
+      ],
+      "comments": [
+        {
+          "id": "comment_launch_narrative",
+          "authorName": "Mikael",
+          "createdAt": "2026-05-23T09:18:00.000Z",
+          "text": "Keep this sharp enough that it can be reused in docs, email, and the landing page."
+        }
+      ],
+      "coverAssetId": null,
+      "dueDate": "2026-05-26",
+      "assigneeIds": ["member_mikael", "member_lena"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:05:00.000Z",
+      "updatedAt": "2026-05-23T09:18:00.000Z"
+    },
+    {
+      "id": "card_beta_feedback",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_research",
+      "title": "Map beta feedback themes",
+      "description": "Group the last beta notes into blockers, papercuts, launch copy ideas, and nice-to-have follow-ups.",
+      "orderIndex": 1,
+      "labelIds": ["label_product"],
+      "checklist": [
+        {
+          "id": "check_beta_feedback_import",
+          "text": "Collect feedback from support, notes, and demo calls",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_beta_feedback_prioritize",
+          "text": "Mark launch blockers",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-05-27",
+      "assigneeIds": ["member_priya"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:06:00.000Z",
+      "updatedAt": "2026-05-23T09:06:00.000Z"
+    },
+    {
+      "id": "card_freeze_scope",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_planning",
+      "title": "Freeze launch scope",
+      "description": "Decide what is in the launch candidate and move everything else to the post-launch board.",
+      "orderIndex": 0,
+      "labelIds": ["label_strategy", "label_product"],
+      "checklist": [
+        {
+          "id": "check_freeze_scope_blockers",
+          "text": "Confirm no unresolved launch blockers",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_freeze_scope_followups",
+          "text": "Move non-launch work to follow-up list",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-05-28",
+      "assigneeIds": ["member_mikael", "member_priya"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:07:00.000Z",
+      "updatedAt": "2026-05-23T09:07:00.000Z"
+    },
+    {
+      "id": "card_pricing_packaging",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_planning",
+      "title": "Prepare pricing and packaging",
+      "description": "Finalize plan names, limits, upgrade copy, and the first version of the pricing FAQ.",
+      "orderIndex": 1,
+      "labelIds": ["label_strategy", "label_marketing"],
+      "checklist": [
+        {
+          "id": "check_pricing_tiers",
+          "text": "Confirm launch tiers",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_pricing_faq",
+          "text": "Write pricing FAQ",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-05-29",
+      "assigneeIds": ["member_lena"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:08:00.000Z",
+      "updatedAt": "2026-05-23T09:08:00.000Z"
+    },
+    {
+      "id": "card_launch_checklist",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_planning",
+      "title": "Create launch checklist",
+      "description": "One checklist for the final 48 hours: build, deploy, smoke test, docs, email, social, support, monitoring.",
+      "orderIndex": 2,
+      "labelIds": ["label_launch", "label_ops"],
+      "checklist": [
+        {
+          "id": "check_launch_checklist_channels",
+          "text": "List all publish channels",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_launch_checklist_owners",
+          "text": "Assign an owner to each launch step",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-05-30",
+      "assigneeIds": ["member_sam"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:09:00.000Z",
+      "updatedAt": "2026-05-23T09:09:00.000Z"
+    },
+    {
+      "id": "card_onboarding_polish",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_build",
+      "title": "Polish onboarding empty states",
+      "description": "Make the first-run experience feel intentional: sample content, clear empty states, and no dead-end screens.",
+      "orderIndex": 0,
+      "labelIds": ["label_design", "label_engineering"],
+      "checklist": [
+        {
+          "id": "check_onboarding_empty",
+          "text": "Update empty state copy",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_onboarding_sample",
+          "text": "Add sample project creation path",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [
+        {
+          "id": "comment_onboarding_polish",
+          "authorName": "Alex",
+          "createdAt": "2026-05-23T10:12:00.000Z",
+          "text": "The sample project should be removable in one click."
+        }
+      ],
+      "coverAssetId": null,
+      "dueDate": "2026-06-01",
+      "assigneeIds": ["member_alex"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:10:00.000Z",
+      "updatedAt": "2026-05-23T10:12:00.000Z"
+    },
+    {
+      "id": "card_analytics_events",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_build",
+      "title": "Finalize analytics events",
+      "description": "Track activation, invite sent, first project created, export used, and upgrade intent without logging content.",
+      "orderIndex": 1,
+      "labelIds": ["label_analytics", "label_engineering"],
+      "checklist": [
+        {
+          "id": "check_analytics_schema",
+          "text": "Review event names and properties",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_analytics_privacy",
+          "text": "Confirm no sensitive content is captured",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-02",
+      "assigneeIds": ["member_sam"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:11:00.000Z",
+      "updatedAt": "2026-05-23T09:11:00.000Z"
+    },
+    {
+      "id": "card_auth_email_copy",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_build",
+      "title": "Harden auth and email copy",
+      "description": "Use neutral auth responses, polished magic-link email templates, and a consistent sender identity.",
+      "orderIndex": 2,
+      "labelIds": ["label_engineering", "label_ops"],
+      "checklist": [
+        {
+          "id": "check_auth_neutral",
+          "text": "Use non-enumerating signin responses",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_auth_templates",
+          "text": "Verify email rendering in the main mail clients",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-03",
+      "assigneeIds": ["member_sam", "member_lena"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:12:00.000Z",
+      "updatedAt": "2026-05-23T09:12:00.000Z"
+    },
+    {
+      "id": "card_import_export_smoke",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_build",
+      "title": "Prepare import/export smoke test",
+      "description": "Create a small reproducible workflow that exports a workspace, imports it fresh, and confirms boards, cards, labels, people, and dates survive.",
+      "orderIndex": 3,
+      "labelIds": ["label_engineering", "label_launch"],
+      "checklist": [
+        {
+          "id": "check_import_export_json",
+          "text": "Test JSON export and import",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_import_export_archive",
+          "text": "Test archive export and import with an image",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-04",
+      "assigneeIds": ["member_alex"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:13:00.000Z",
+      "updatedAt": "2026-05-23T09:13:00.000Z"
+    },
+    {
+      "id": "card_legal_review",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_review",
+      "title": "Legal review for public claims",
+      "description": "Review landing page, email, pricing FAQ, and announcement copy for accuracy and risk.",
+      "orderIndex": 0,
+      "labelIds": ["label_legal", "label_marketing"],
+      "checklist": [
+        {
+          "id": "check_legal_claims",
+          "text": "Review public product claims",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_legal_terms",
+          "text": "Confirm terms and privacy links",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-05",
+      "assigneeIds": ["member_lena"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:14:00.000Z",
+      "updatedAt": "2026-05-23T09:14:00.000Z"
+    },
+    {
+      "id": "card_qa_launch_candidate",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_review",
+      "title": "QA launch candidate",
+      "description": "Run the launch candidate through sign in, board creation, drag and drop, search, filters, image upload, export, import, and mobile viewport checks.",
+      "orderIndex": 1,
+      "labelIds": ["label_engineering", "label_launch"],
+      "checklist": [
+        {
+          "id": "check_qa_desktop",
+          "text": "Desktop smoke pass",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_qa_mobile",
+          "text": "Mobile smoke pass",
+          "done": false,
+          "orderIndex": 1
+        },
+        {
+          "id": "check_qa_accessibility",
+          "text": "Keyboard and focus pass",
+          "done": false,
+          "orderIndex": 2
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-06",
+      "assigneeIds": ["member_priya", "member_alex"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:15:00.000Z",
+      "updatedAt": "2026-05-23T09:15:00.000Z"
+    },
+    {
+      "id": "card_docs_quickstart",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_review",
+      "title": "Review docs quickstart",
+      "description": "Make sure a new user can understand setup, local-only mode, hosted mode, importing demo data, and exporting their workspace.",
+      "orderIndex": 2,
+      "labelIds": ["label_docs", "label_launch"],
+      "checklist": [
+        {
+          "id": "check_docs_local",
+          "text": "Document local-only setup",
+          "done": true,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_docs_hosted",
+          "text": "Document hosted setup",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-07",
+      "assigneeIds": ["member_mikael"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:16:00.000Z",
+      "updatedAt": "2026-05-23T09:16:00.000Z"
+    },
+    {
+      "id": "card_publish_landing_page",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_launch",
+      "title": "Publish landing page",
+      "description": "Ship the final landing page, screenshots, pricing section, docs link, signup CTA, and analytics tags.",
+      "orderIndex": 0,
+      "labelIds": ["label_marketing", "label_launch"],
+      "checklist": [
+        {
+          "id": "check_landing_copy",
+          "text": "Final copy pass",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_landing_deploy",
+          "text": "Deploy and verify production URL",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-10",
+      "assigneeIds": ["member_lena", "member_alex"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:17:00.000Z",
+      "updatedAt": "2026-05-23T09:17:00.000Z"
+    },
+    {
+      "id": "card_send_launch_email",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_launch",
+      "title": "Send launch email",
+      "description": "Send the announcement to beta users, waitlist, and customer list after the production smoke test is green.",
+      "orderIndex": 1,
+      "labelIds": ["label_marketing", "label_launch"],
+      "checklist": [
+        {
+          "id": "check_email_segments",
+          "text": "Confirm recipient segments",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_email_test",
+          "text": "Send final test email",
+          "done": false,
+          "orderIndex": 1
+        },
+        {
+          "id": "check_email_send",
+          "text": "Send campaign",
+          "done": false,
+          "orderIndex": 2
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-10",
+      "assigneeIds": ["member_lena"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:19:00.000Z",
+      "updatedAt": "2026-05-23T09:19:00.000Z"
+    },
+    {
+      "id": "card_post_announcement",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_launch",
+      "title": "Post launch announcement",
+      "description": "Publish the short announcement thread, community post, and changelog entry once the launch email is out.",
+      "orderIndex": 2,
+      "labelIds": ["label_marketing", "label_docs"],
+      "checklist": [
+        {
+          "id": "check_announcement_thread",
+          "text": "Post announcement thread",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_announcement_changelog",
+          "text": "Publish changelog",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-10",
+      "assigneeIds": ["member_mikael"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:20:00.000Z",
+      "updatedAt": "2026-05-23T09:20:00.000Z"
+    },
+    {
+      "id": "card_monitor_activation",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_live",
+      "title": "Monitor activation metrics",
+      "description": "Watch signup rate, activation, first project creation, invite use, errors, and support tickets for the first 72 hours.",
+      "orderIndex": 0,
+      "labelIds": ["label_analytics", "label_ops"],
+      "checklist": [
+        {
+          "id": "check_monitor_dashboard",
+          "text": "Open launch dashboard",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_monitor_alerts",
+          "text": "Confirm alerts are routed",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-11",
+      "assigneeIds": ["member_sam"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:21:00.000Z",
+      "updatedAt": "2026-05-23T09:21:00.000Z"
+    },
+    {
+      "id": "card_week_one_feedback",
+      "boardId": "board_product_launch_demo",
+      "columnId": "column_live",
+      "title": "Collect week-one feedback",
+      "description": "Summarize support tickets, analytics surprises, customer notes, and product follow-up ideas for the week-one review.",
+      "orderIndex": 1,
+      "labelIds": ["label_product", "label_analytics"],
+      "checklist": [
+        {
+          "id": "check_week_one_notes",
+          "text": "Collect notes from all launch channels",
+          "done": false,
+          "orderIndex": 0
+        },
+        {
+          "id": "check_week_one_review",
+          "text": "Schedule week-one review",
+          "done": false,
+          "orderIndex": 1
+        }
+      ],
+      "comments": [],
+      "coverAssetId": null,
+      "dueDate": "2026-06-17",
+      "assigneeIds": ["member_priya", "member_mikael"],
+      "archived": false,
+      "createdAt": "2026-05-23T09:22:00.000Z",
+      "updatedAt": "2026-05-23T09:22:00.000Z"
+    }
+  ],
+  "labels": [
+    {
+      "id": "label_strategy",
+      "boardId": "board_product_launch_demo",
+      "name": "Strategy",
+      "color": "#7c3aed"
+    },
+    {
+      "id": "label_product",
+      "boardId": "board_product_launch_demo",
+      "name": "Product",
+      "color": "#1665d8"
+    },
+    {
+      "id": "label_design",
+      "boardId": "board_product_launch_demo",
+      "name": "Design",
+      "color": "#db2777"
+    },
+    {
+      "id": "label_engineering",
+      "boardId": "board_product_launch_demo",
+      "name": "Engineering",
+      "color": "#0f766e"
+    },
+    {
+      "id": "label_marketing",
+      "boardId": "board_product_launch_demo",
+      "name": "Marketing",
+      "color": "#d97706"
+    },
+    {
+      "id": "label_launch",
+      "boardId": "board_product_launch_demo",
+      "name": "Launch",
+      "color": "#dc2626"
+    },
+    {
+      "id": "label_analytics",
+      "boardId": "board_product_launch_demo",
+      "name": "Analytics",
+      "color": "#2563eb"
+    },
+    {
+      "id": "label_legal",
+      "boardId": "board_product_launch_demo",
+      "name": "Legal",
+      "color": "#64748b"
+    },
+    {
+      "id": "label_docs",
+      "boardId": "board_product_launch_demo",
+      "name": "Docs",
+      "color": "#0891b2"
+    },
+    {
+      "id": "label_ops",
+      "boardId": "board_product_launch_demo",
+      "name": "Ops",
+      "color": "#1f8b57"
+    }
+  ],
+  "members": [
+    {
+      "id": "member_mikael",
+      "email": "mikael@example.com",
+      "name": "Mikael"
+    },
+    {
+      "id": "member_alex",
+      "email": "alex@example.com",
+      "name": "Alex"
+    },
+    {
+      "id": "member_priya",
+      "email": "priya@example.com",
+      "name": "Priya"
+    },
+    {
+      "id": "member_sam",
+      "email": "sam@example.com",
+      "name": "Sam"
+    },
+    {
+      "id": "member_lena",
+      "email": "lena@example.com",
+      "name": "Lena"
+    }
+  ],
+  "updatedAt": "2026-05-23T09:22:00.000Z"
+}

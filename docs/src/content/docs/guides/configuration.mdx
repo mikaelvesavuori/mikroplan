@@ -1,0 +1,24 @@
+---
+title: Configuration
+description: Runtime configuration and public browser config for MikroPlan.
+---
+
+MikroPlan can run as a static local app or as an API-backed shared workspace.
+
+## Static App Config
+
+The static app reads `config.json` from the extracted app archive. Local-only mode uses IndexedDB and does not require auth or server secrets.
+
+## API Server Config
+
+The API reads `mikroplan.config.json` through MikroConf, then applies environment and CLI overrides. Keep SMTP credentials, JWT secrets, and database paths server-side.
+
+## Browser Runtime Config
+
+In API mode, the browser reads:
+
+```text
+/config.json
+```
+
+That public config includes the API base URL, auth mode, and public auth route paths. It must not contain secrets.

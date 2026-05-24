@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MikroPlan">
+  <rect width="512" height="512" rx="112" fill="#111113"/>
+  <path d="M164 108h58v64h128c24 0 38 27 24 46l-42 54 42 54c14 19 0 46-24 46H222v76h-58V108Z" fill="#ff674d"/>
+</svg>

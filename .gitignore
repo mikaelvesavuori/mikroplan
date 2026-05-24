@@ -1,0 +1,18 @@
+.DS_Store
+.deployment/
+node_modules/
+dist/
+coverage/
+data/
+.astro/
+
+# Local runtime configuration may contain SMTP credentials and auth secrets.
+mikroplan.config*.json
+release/
+security/
+sbom.json
+oss-licenses.txt
+grype-report.json
+grant-report.txt
+
+*.zip

@@ -1,0 +1,35 @@
+{
+  "name": "mikroplan-docs",
+  "type": "module",
+  "version": "1.0.0",
+  "keywords": [
+    "mikroplan",
+    "documentation",
+    "docs",
+    "starlight"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikaelvesavuori/mikroplan.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mikaelvesavuori/mikroplan/issues"
+  },
+  "homepage": "https://github.com/mikaelvesavuori/mikroplan#readme",
+  "private": true,
+  "description": "The documentation site for MikroPlan.",
+  "author": "MikroPlan",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.39.2",
+    "astro": "6.3.3",
+    "typescript": "6"
+  }
+}
