@@ -4,11 +4,11 @@
 
 ![MikroPlan product view](./mikroplan.png)
 
-_Use MikroPlan online for free at [plan.mikrosuite.com](https://plan.mikrosuite.com). It runs directly in the browser over HTTPS, needs no account, and stores local boards privately in browser storage for that site unless you export them._
-
 MikroPlan is a local-first Kanban tool for people who want it painless and simple. It starts with the only columns it needs: **Do**, **Doing**, and **Done**, but you are free to go as far as you want.
 
 Use it when a paid workspace product feels too heavy for the board you actually need: see the work, move the work, finish the work, and keep a portable backup you control.
+
+_Use MikroPlan online for free at [plan.mikrosuite.com](https://plan.mikrosuite.com). It runs directly in the browser over HTTPS, needs no account, and stores local boards privately in browser storage for that site unless you export them._
 
 ## Why MikroPlan
 
