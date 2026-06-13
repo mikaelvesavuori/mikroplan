@@ -78,7 +78,7 @@ async function buildApi() {
       "process.env.NODE_ENV": '"production"',
     },
     entryPoints: ["api/src/server.ts"],
-    external: ["mikroauth", "node:*"],
+    external: ["node:*"],
     format: "esm",
     logLevel: "info",
     minify: true,
