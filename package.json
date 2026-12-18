@@ -1,6 +1,6 @@
 {
   "name": "mikroplan",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Minimalist, local-first Kanban tool for people who want it painless and simple.",
   "type": "module",
   "license": "MIT",
@@ -41,9 +41,9 @@
     "test": "vitest run --config vitest.config.mts --coverage",
     "test:watch": "vitest --config vitest.config.mts",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check api app shared tests scripts examples esbuild.config.mts vitest.config.mts package.json tsconfig.json biome.json mikroplan.config.json.example mikroplan.config-magic-link.json",
-    "lint:fix": "biome check api app shared tests scripts examples esbuild.config.mts vitest.config.mts package.json tsconfig.json biome.json mikroplan.config.json.example mikroplan.config-magic-link.json --write",
-    "format": "biome format --write api app shared tests scripts examples esbuild.config.mts vitest.config.mts package.json tsconfig.json biome.json mikroplan.config.json.example mikroplan.config-magic-link.json",
+    "lint": "biome check api app shared tests scripts examples esbuild.config.mts vitest.config.mts package.json tsconfig.json biome.json mikroplan.config.json.example",
+    "lint:fix": "biome check api app shared tests scripts examples esbuild.config.mts vitest.config.mts package.json tsconfig.json biome.json mikroplan.config.json.example --write",
+    "format": "biome format --write api app shared tests scripts examples esbuild.config.mts vitest.config.mts package.json tsconfig.json biome.json mikroplan.config.json.example",
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build && npm run docs:build",
     "dev:app:serve": "npx http-server dist/app -a ${HOST:-127.0.0.1} -p ${WEB_PORT:-8000} -c-1",
     "dev:app:api-config": "node -e \"const fs=require('node:fs');let local={};try{local=JSON.parse(fs.readFileSync(process.env.MIKROPLAN_CONFIG_PATH||'mikroplan.config.json','utf8'));}catch{}const env=process.env.MIKROPLAN_DEV_AUTH_ENABLED;const enabled=env!==undefined?!/^(0|false)$/i.test(env):local.auth?.enabled===true;const mode=enabled?'api':'local';const config={mode,apiBaseUrl:process.env.MIKROPLAN_API_BASE_URL||process.env.API_BASE_URL||'http://127.0.0.1:3000',auth:{enabled,mode:enabled?'magic-link':'local',routes:{logout:'/api/auth/logout',magicLink:'/api/auth/magic-link',me:'/api/auth/me',verify:'/api/auth/verify'}},authEnabled:enabled};fs.writeFileSync('dist/app/config.json', JSON.stringify(config, null, 2) + '\\n');\"",
@@ -52,7 +52,7 @@
     "release": "npm run build && npm run sbom && npm run scan && npm run licenses && npm run release:assets",
     "release:assets": "node scripts/create-release-assets.mjs",
     "sbom": "node scripts/create-prod-sbom.mjs",
-    "scan": "mkdir -p security && grype sbom:security/sbom.spdx.json -o json > security/grype-report.json",
+    "scan": "mkdir -p security && grype sbom:security/sbom.spdx.json --fail-on high -o json > security/grype-report.json",
     "licenses": "mkdir -p security && grant check security/sbom.spdx.json --config .grant.yaml > security/grant-report.txt || { cat security/grant-report.txt; exit 1; }",
     "precommit": "npm run lint && npm run typecheck && npm run test",
     "prepare": "husky",
@@ -64,21 +64,21 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.15",
-    "@types/node": "25",
-    "@vitest/coverage-v8": "4",
-    "concurrently": "latest",
-    "esbuild": "latest",
+    "@types/node": "26",
+    "@vitest/coverage-v8": "5",
+    "concurrently": "^9.2.1",
+    "esbuild": "^0.28.0",
     "fake-indexeddb": "6",
     "html-minifier-terser": "7",
     "http-server": "14",
     "lightningcss": "1",
     "tsx": "4",
     "typescript": "6",
-    "vitest": "4",
+    "vitest": "5",
     "husky": "9.1.7"
   },
   "engines": {
-    "node": ">=25.0.0"
+    "node": ">=26.0.0"
   },
   "workspaces": [
     "docs"

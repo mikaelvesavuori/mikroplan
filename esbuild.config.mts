@@ -22,7 +22,7 @@ async function buildApp() {
 
   await build({
     banner: {
-      js: `/* MikroPlan v${packageVersion} | ${new Date().toISOString()} */`,
+      js: `/* MikroPlan v${packageVersion} */`,
     },
     bundle: true,
     define: {
@@ -71,7 +71,7 @@ async function buildApi() {
   mkdirSync("dist/server", { recursive: true });
   await build({
     banner: {
-      js: `/* MikroPlan Server v${packageVersion} | ${new Date().toISOString()} */`,
+      js: `/* MikroPlan Server v${packageVersion} */`,
     },
     bundle: true,
     define: {
@@ -85,7 +85,7 @@ async function buildApi() {
     outfile: "dist/server/server.mjs",
     platform: "node",
     sourcemap: false,
-    target: "node25",
+    target: "node26",
     treeShaking: true,
   });
 }

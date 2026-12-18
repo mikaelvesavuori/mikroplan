@@ -44,9 +44,15 @@ const config = {
 };
 
 function normalizeVersion(input) {
-  return String(input || "")
+  const version = String(input || "")
     .trim()
     .replace(/^v/, "");
+
+  if (version && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error(`Release version is not a valid semver string: ${input}`);
+  }
+
+  return version;
 }
 
 async function readPackageVersion() {

@@ -322,7 +322,7 @@ export function archiveColumn(workspace: PlanWorkspace, input: ArchiveColumnInpu
   const column = workspace.columns.find((entry) => entry.id === input.columnId);
 
   if (!column) {
-    throw new Error(`Column not found: ${input.columnId}`);
+    throw new WorkspaceDataError(`Column not found: ${input.columnId}`);
   }
 
   return touchWorkspace(
@@ -348,14 +348,14 @@ export function moveColumn(
   const column = workspace.columns.find((entry) => entry.id === columnId);
 
   if (!column) {
-    throw new Error(`Column not found: ${columnId}`);
+    throw new WorkspaceDataError(`Column not found: ${columnId}`);
   }
 
   const boardColumns = getBoardColumns(workspace, column.boardId, { includeArchived: false });
   const moving = boardColumns.find((entry) => entry.id === columnId);
 
   if (!moving) {
-    throw new Error(`Column is archived: ${columnId}`);
+    throw new WorkspaceDataError(`Column is archived: ${columnId}`);
   }
 
   const reordered = withoutId(boardColumns, columnId);
@@ -381,7 +381,7 @@ export function addCard(workspace: PlanWorkspace, input: AddCardInput): PlanWork
   const column = workspace.columns.find((entry) => entry.id === input.columnId);
 
   if (!column || column.boardId !== input.boardId) {
-    throw new Error("Card column does not belong to the selected board.");
+    throw new WorkspaceDataError("Card column does not belong to the selected board.");
   }
 
   const card: PlanCard = {
@@ -455,7 +455,7 @@ export function addCardComment(
   const card = workspace.cards.find((entry) => entry.id === input.cardId);
 
   if (!card) {
-    throw new Error(`Card not found: ${input.cardId}`);
+    throw new WorkspaceDataError(`Card not found: ${input.cardId}`);
   }
 
   const comment: PlanCardComment = {
@@ -519,11 +519,11 @@ export function moveCard(
   const targetColumn = workspace.columns.find((entry) => entry.id === targetColumnId);
 
   if (!card) {
-    throw new Error(`Card not found: ${cardId}`);
+    throw new WorkspaceDataError(`Card not found: ${cardId}`);
   }
 
   if (!targetColumn || targetColumn.boardId !== card.boardId) {
-    throw new Error("Target column does not belong to the card board.");
+    throw new WorkspaceDataError("Target column does not belong to the card board.");
   }
 
   const sourceColumnId = card.columnId;
@@ -578,7 +578,7 @@ export function addChecklistItem(
   const card = workspace.cards.find((entry) => entry.id === input.cardId);
 
   if (!card) {
-    throw new Error(`Card not found: ${input.cardId}`);
+    throw new WorkspaceDataError(`Card not found: ${input.cardId}`);
   }
 
   const item: PlanChecklistItem = {
@@ -601,7 +601,7 @@ export function removeChecklistItem(
   const card = workspace.cards.find((entry) => entry.id === input.cardId);
 
   if (!card) {
-    throw new Error(`Card not found: ${input.cardId}`);
+    throw new WorkspaceDataError(`Card not found: ${input.cardId}`);
   }
 
   return updateCard(workspace, input.cardId, {
@@ -621,7 +621,7 @@ export function toggleChecklistItem(
   const card = workspace.cards.find((entry) => entry.id === cardId);
 
   if (!card) {
-    throw new Error(`Card not found: ${cardId}`);
+    throw new WorkspaceDataError(`Card not found: ${cardId}`);
   }
 
   return updateCard(workspace, cardId, {
@@ -711,7 +711,7 @@ export function removeMember(
 
 export function normalizeWorkspace(value: unknown): PlanWorkspace {
   if (!isObject(value)) {
-    return createDefaultWorkspace();
+    throw new WorkspaceDataError("Workspace data must be an object.");
   }
 
   const source = value as Partial<PlanWorkspace>;
@@ -728,7 +728,7 @@ export function normalizeWorkspace(value: unknown): PlanWorkspace {
   };
 
   if (workspace.boards.length === 0) {
-    return createDefaultWorkspace();
+    throw new WorkspaceDataError("Workspace data must include at least one board.");
   }
 
   if (!workspace.boards.some((board) => board.id === workspace.activeBoardId)) {
@@ -758,6 +758,13 @@ export function normalizeWorkspace(value: unknown): PlanWorkspace {
   );
 
   return reindexWorkspace(workspace);
+}
+
+export class WorkspaceDataError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WorkspaceDataError";
+  }
 }
 
 export function exportWorkspace(workspace: PlanWorkspace): string {
@@ -1116,7 +1123,7 @@ function normalizeLabels(records: unknown[]): PlanLabel[] {
     const value = record as Partial<PlanLabel>;
     return {
       boardId: normalizeText(value.boardId, ""),
-      color: normalizeText(value.color, "#1665d8"),
+      color: normalizeColor(value.color, "#1665d8"),
       id: normalizeText(value.id, createId("label")),
       name: normalizeText(value.name, "Label"),
     };
@@ -1144,30 +1151,41 @@ function normalizeMembers(records: unknown[]): PlanMember[] {
   });
 }
 
-function reindexWorkspace(workspace: PlanWorkspace): PlanWorkspace {
-  const next = cloneWorkspace(workspace);
+function normalizeColor(value: unknown, fallback: string): string {
+  const color = typeof value === "string" ? value.trim() : "";
+  return /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color) ? color : fallback;
+}
 
-  for (const board of next.boards) {
-    const columnOrder = getBoardColumns(next, board.id, { includeArchived: false }).map(
+function reindexWorkspace(workspace: PlanWorkspace): PlanWorkspace {
+  let columns = workspace.columns;
+
+  for (const board of workspace.boards) {
+    const columnOrder = getBoardColumns(workspace, board.id, { includeArchived: false }).map(
       (column, index) => [column.id, index] as const,
     );
     const columnIndex = new Map(columnOrder);
-    next.columns = next.columns.map((column) =>
-      columnIndex.has(column.id) ? { ...column, orderIndex: columnIndex.get(column.id)! } : column,
+    columns = columns.map((column) =>
+      columnIndex.has(column.id) && column.orderIndex !== columnIndex.get(column.id)
+        ? { ...column, orderIndex: columnIndex.get(column.id)! }
+        : column,
     );
   }
 
-  for (const column of next.columns) {
-    const cardOrder = getColumnCards(next, column.id, { includeArchived: false }).map(
+  let cards = workspace.cards;
+
+  for (const column of columns) {
+    const cardOrder = getColumnCards(workspace, column.id, { includeArchived: false }).map(
       (card, index) => [card.id, index] as const,
     );
     const cardIndex = new Map(cardOrder);
-    next.cards = next.cards.map((card) =>
-      cardIndex.has(card.id) ? { ...card, orderIndex: cardIndex.get(card.id)! } : card,
+    cards = cards.map((card) =>
+      cardIndex.has(card.id) && card.orderIndex !== cardIndex.get(card.id)
+        ? { ...card, orderIndex: cardIndex.get(card.id)! }
+        : card,
     );
   }
 
-  return next;
+  return { ...workspace, cards, columns };
 }
 
 function touchWorkspace(workspace: PlanWorkspace, updatedAt: string): PlanWorkspace {
@@ -1178,7 +1196,15 @@ function touchWorkspace(workspace: PlanWorkspace, updatedAt: string): PlanWorksp
 }
 
 function cloneWorkspace(workspace: PlanWorkspace): PlanWorkspace {
-  return structuredClone(workspace);
+  return {
+    ...workspace,
+    assets: [...workspace.assets],
+    boards: [...workspace.boards],
+    cards: [...workspace.cards],
+    columns: [...workspace.columns],
+    labels: [...workspace.labels],
+    members: [...workspace.members],
+  };
 }
 
 function withoutId<T extends { id: string }>(records: T[], id: string): T[] {
@@ -1234,7 +1260,7 @@ function requireText(value: string, message: string): string {
   const trimmed = value.trim();
 
   if (!trimmed) {
-    throw new Error(message);
+    throw new WorkspaceDataError(message);
   }
 
   return trimmed;

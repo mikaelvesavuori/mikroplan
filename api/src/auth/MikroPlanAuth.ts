@@ -154,7 +154,11 @@ function getCookieValue(request: IncomingMessage, name: string): string | null {
     const [cookieName, ...valueParts] = cookie.trim().split("=");
 
     if (cookieName === name) {
-      return decodeURIComponent(valueParts.join("="));
+      try {
+        return decodeURIComponent(valueParts.join("="));
+      } catch {
+        return null;
+      }
     }
   }
 

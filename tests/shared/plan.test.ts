@@ -83,6 +83,33 @@ describe("MikroPlan board model", () => {
     ).toContain("Review");
   });
 
+  it("rejects imports that are not workspace backups", () => {
+    expect(() => importWorkspace(JSON.stringify({ foo: 1 }))).toThrow(
+      "Workspace data must include at least one board.",
+    );
+    expect(() => importWorkspace(JSON.stringify(42))).toThrow("Workspace data must be an object.");
+  });
+
+  it("falls back to a safe color for invalid label colors", () => {
+    const workspace = createDefaultWorkspace({ now: "2026-05-14T10:00:00.000Z" });
+    const [board] = workspace.boards;
+    const malicious = {
+      ...workspace,
+      labels: [
+        {
+          boardId: board.id,
+          color: "red;position:fixed;inset:0;background:url(https://evil.example)",
+          id: "label_test",
+          name: "Injected",
+        },
+      ],
+    };
+
+    const normalized = importWorkspace(JSON.stringify(malicious));
+
+    expect(normalized.labels[0]?.color).toBe("#1665d8");
+  });
+
   it("adds imported workspaces as new boards", () => {
     const workspace = createDefaultWorkspace({
       name: "Current",

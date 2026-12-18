@@ -22,9 +22,8 @@ export interface WorkspaceEvent {
     sourceClientId?: string;
     timestamp: string;
     updatedAt?: string;
-    userEmail?: string;
   };
-  type: "CONNECTED" | "WORKSPACE_UPDATED";
+  type: "CONNECTED" | "WORKSPACE_UPDATED" | "DISCONNECTED";
 }
 
 export class WorkspaceConflictError extends Error {
@@ -162,6 +161,9 @@ export class HttpPlanRepository implements PlanRepository {
       } catch {
         // Keep the event stream alive if a proxy injects a malformed line.
       }
+    };
+    source.onerror = () => {
+      listener({ payload: { timestamp: new Date().toISOString() }, type: "DISCONNECTED" });
     };
 
     return () => source.close();

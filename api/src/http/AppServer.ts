@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
 import {
   createServer,
   type IncomingMessage,
@@ -7,13 +7,14 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
-import { extname, relative, resolve } from "node:path";
-import { moveCard, moveColumn, normalizeWorkspace } from "../../../shared/plan.js";
+import { isAbsolute, extname, relative, resolve } from "node:path";
 import {
-  type CurrentUser,
-  type MikroPlanAuth,
-  MikroPlanAuthAccessDeniedError,
-} from "../auth/MikroPlanAuth.js";
+  moveCard,
+  moveColumn,
+  normalizeWorkspace,
+  WorkspaceDataError,
+} from "../../../shared/plan.js";
+import { type MikroPlanAuth, MikroPlanAuthAccessDeniedError } from "../auth/MikroPlanAuth.js";
 import type { MikroPlanConfig } from "../config.js";
 import {
   type MikroPlanDatabase,
@@ -29,13 +30,15 @@ export interface AppServerOptions {
 }
 
 const MAGIC_LINK_RESPONSE = "If this email can sign in, you will receive a link shortly.";
+const MAX_BODY_BYTES = 25 * 1024 * 1024;
+const AUTH_RATE_LIMIT = 10;
+const AUTH_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 interface SseClient {
   clientId: string;
   connectionId: string;
   keepAlive: NodeJS.Timeout;
   response: ServerResponse;
-  userEmail: string;
 }
 
 interface PublicRuntimeConfig {
@@ -54,8 +57,54 @@ interface PublicRuntimeConfig {
   mode: "api";
 }
 
+class HttpRequestError extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpRequestError";
+  }
+}
+
+class RateLimiter {
+  private readonly hits = new Map<string, { count: number; resetAt: number }>();
+
+  constructor(
+    private readonly limit: number,
+    private readonly windowMs: number,
+  ) {}
+
+  consume(key: string): boolean {
+    const now = Date.now();
+
+    if (this.hits.size > 10_000) {
+      for (const [entryKey, entry] of this.hits) {
+        if (entry.resetAt <= now) {
+          this.hits.delete(entryKey);
+        }
+      }
+    }
+
+    const entry = this.hits.get(key);
+
+    if (!entry || entry.resetAt <= now) {
+      this.hits.set(key, { count: 1, resetAt: now + this.windowMs });
+      return true;
+    }
+
+    entry.count += 1;
+    return entry.count <= this.limit;
+  }
+}
+
 export class AppServer {
   private readonly auth: MikroPlanAuth;
+  private readonly authRateLimiter = new RateLimiter(AUTH_RATE_LIMIT, AUTH_RATE_LIMIT_WINDOW_MS);
+  private readonly verifyRateLimiter = new RateLimiter(
+    AUTH_RATE_LIMIT * 2,
+    AUTH_RATE_LIMIT_WINDOW_MS,
+  );
   private readonly config: MikroPlanConfig;
   private readonly database: MikroPlanDatabase;
   private readonly sseClients = new Map<string, SseClient>();
@@ -115,6 +164,7 @@ export class AppServer {
     }
 
     applyCors(request, response, this.config.appUrl);
+    applySecurityHeaders(response);
 
     if (request.method === "OPTIONS") {
       response.writeHead(204).end();
@@ -154,9 +204,18 @@ export class AppServer {
         return;
       }
 
-      sendJson(response, 500, {
-        error: error instanceof Error ? error.message : "Unexpected server error.",
-      });
+      if (error instanceof WorkspaceDataError) {
+        sendJson(response, 400, { error: error.message });
+        return;
+      }
+
+      if (error instanceof HttpRequestError) {
+        sendJson(response, error.statusCode, { error: error.message });
+        return;
+      }
+
+      console.error("Unhandled error while handling request:", error);
+      sendJson(response, 500, { error: "Unexpected server error." });
     }
   }
 
@@ -215,6 +274,11 @@ export class AppServer {
         return true;
       }
 
+      if (!this.authRateLimiter.consume(rateLimitKey(request))) {
+        sendJson(response, 429, { error: "Too many requests. Please try again later." });
+        return true;
+      }
+
       const input = await readJson<{ email?: string }>(request);
       const email = input.email?.trim() ?? "";
 
@@ -238,6 +302,11 @@ export class AppServer {
     }
 
     if (request.method === "POST" && url.pathname === "/api/auth/verify") {
+      if (!this.verifyRateLimiter.consume(rateLimitKey(request))) {
+        sendJson(response, 429, { error: "Too many requests. Please try again later." });
+        return true;
+      }
+
       const input = await readJson<{ email?: string; token?: string }>(request);
       const email = input.email?.trim() ?? "";
       const token = input.token?.trim() ?? "";
@@ -247,10 +316,17 @@ export class AppServer {
         return true;
       }
 
-      const credentials = await this.auth.verifyMagicLink(email, token);
-      sendJson(response, 200, credentials, {
-        "Set-Cookie": createAuthCookie(credentials.accessToken, this.config),
-      });
+      try {
+        const credentials = await this.auth.verifyMagicLink(email, token);
+        sendJson(response, 200, credentials, {
+          "Set-Cookie": createAuthCookie(credentials.accessToken, this.config),
+        });
+      } catch (error) {
+        if (!(error instanceof MikroPlanAuthAccessDeniedError)) {
+          console.error("Magic link verification failed:", error);
+        }
+        sendJson(response, 401, { error: "Invalid or expired sign-in link." });
+      }
       return true;
     }
 
@@ -279,14 +355,13 @@ export class AppServer {
       return false;
     }
 
-    const user = this.auth.requireUser(request);
-    if (!user) {
+    if (!this.auth.requireUser(request)) {
       sendJson(response, 401, { error: "Authentication is required." });
       return true;
     }
 
     if (request.method === "GET" && url.pathname === "/api/events") {
-      this.handleEventStream(request, response, url, user);
+      this.handleEventStream(request, response, url);
       return true;
     }
 
@@ -296,11 +371,19 @@ export class AppServer {
     }
 
     if (request.method === "PUT" && url.pathname === "/api/workspace") {
-      const snapshot = this.database.saveWorkspace(
-        normalizeWorkspace(await readJson(request)),
-        getExpectedRevision(request),
-      );
-      this.broadcastWorkspaceUpdate(snapshot, user, getClientId(request, url));
+      const raw = await readJson(request);
+
+      let workspace: ReturnType<typeof normalizeWorkspace>;
+
+      try {
+        workspace = normalizeWorkspace(raw);
+      } catch {
+        sendJson(response, 400, { error: "Workspace data is invalid." });
+        return true;
+      }
+
+      const snapshot = this.database.saveWorkspace(workspace, getExpectedRevision(request));
+      this.broadcastWorkspaceUpdate(snapshot, getClientId(request, url));
       sendWorkspace(response, 200, snapshot);
       return true;
     }
@@ -315,7 +398,7 @@ export class AppServer {
         Number(input.targetIndex ?? 0),
       );
       const snapshot = this.database.saveWorkspace(workspace, getExpectedRevision(request));
-      this.broadcastWorkspaceUpdate(snapshot, user, getClientId(request, url));
+      this.broadcastWorkspaceUpdate(snapshot, getClientId(request, url));
       sendWorkspace(response, 200, snapshot);
       return true;
     }
@@ -329,7 +412,7 @@ export class AppServer {
         Number(input.targetIndex ?? 0),
       );
       const snapshot = this.database.saveWorkspace(workspace, getExpectedRevision(request));
-      this.broadcastWorkspaceUpdate(snapshot, user, getClientId(request, url));
+      this.broadcastWorkspaceUpdate(snapshot, getClientId(request, url));
       sendWorkspace(response, 200, snapshot);
       return true;
     }
@@ -338,12 +421,7 @@ export class AppServer {
     return true;
   }
 
-  private handleEventStream(
-    request: IncomingMessage,
-    response: ServerResponse,
-    url: URL,
-    user: CurrentUser,
-  ): void {
+  private handleEventStream(request: IncomingMessage, response: ServerResponse, url: URL): void {
     const connectionId = randomUUID();
     const clientId = getClientId(request, url) || connectionId;
     const keepAlive = setInterval(() => {
@@ -360,7 +438,6 @@ export class AppServer {
       connectionId,
       keepAlive,
       response,
-      userEmail: user.email,
     };
 
     this.sseClients.set(connectionId, client);
@@ -388,11 +465,7 @@ export class AppServer {
     response.on("error", cleanup);
   }
 
-  private broadcastWorkspaceUpdate(
-    snapshot: WorkspaceSnapshot,
-    user: CurrentUser,
-    sourceClientId: string,
-  ): void {
+  private broadcastWorkspaceUpdate(snapshot: WorkspaceSnapshot, sourceClientId: string): void {
     for (const client of this.sseClients.values()) {
       if (client.response.writableEnded) {
         this.closeSseClient(client.connectionId);
@@ -405,7 +478,6 @@ export class AppServer {
           sourceClientId,
           timestamp: new Date().toISOString(),
           updatedAt: snapshot.updatedAt,
-          userEmail: user.email,
         },
         type: "WORKSPACE_UPDATED",
       });
@@ -436,9 +508,9 @@ function applyCors(
   const origin = request.headers.origin;
   if (origin && origin === getUrlOrigin(allowedAppUrl)) {
     response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
     response.setHeader("Vary", "Origin");
   }
-  response.setHeader("Access-Control-Allow-Credentials", "true");
   response.setHeader(
     "Access-Control-Allow-Headers",
     "authorization, content-type, if-match, x-mikroplan-client-id, x-workspace-revision",
@@ -446,14 +518,53 @@ function applyCors(
   response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
 }
 
+function applySecurityHeaders(response: ServerResponse): void {
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("X-Frame-Options", "DENY");
+  response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.setHeader(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self'",
+      "connect-src 'self' http: https: ws: wss:",
+      "manifest-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
+    ].join("; "),
+  );
+}
+
 async function readJson<T = unknown>(request: IncomingMessage): Promise<T> {
   const chunks: Buffer[] = [];
+  let size = 0;
+
   for await (const chunk of request) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buffer.length;
+
+    if (size > MAX_BODY_BYTES) {
+      throw new HttpRequestError(413, "Request body is too large.");
+    }
+
+    chunks.push(buffer);
   }
 
   const source = Buffer.concat(chunks).toString("utf8");
-  return source ? (JSON.parse(source) as T) : ({} as T);
+
+  if (!source) {
+    return {} as T;
+  }
+
+  try {
+    return JSON.parse(source) as T;
+  } catch {
+    throw new HttpRequestError(400, "Request body must be valid JSON.");
+  }
 }
 
 function sendJson(
@@ -575,6 +686,10 @@ function parseRevisionHeader(value: string | string[] | undefined): number | nul
   return Number.isInteger(revision) && revision >= 0 ? revision : null;
 }
 
+function rateLimitKey(request: IncomingMessage): string {
+  return request.socket.remoteAddress ?? "unknown";
+}
+
 function getClientId(request: IncomingMessage, url: URL): string {
   const headerValue = request.headers["x-mikroplan-client-id"];
   const headerClientId = Array.isArray(headerValue) ? headerValue[0] : headerValue;
@@ -591,14 +706,34 @@ function serveStatic(staticRoot: string, pathname: string, response: ServerRespo
   const normalizedPath = resolve(normalizedRoot, `.${requestedPath}`);
   const relativePath = relative(normalizedRoot, normalizedPath);
 
-  if (relativePath.startsWith("..") || relativePath === "" || !existsSync(normalizedPath)) {
+  if (relativePath.startsWith("..") || relativePath === "" || isAbsolute(relativePath)) {
+    return false;
+  }
+
+  let stats: ReturnType<typeof statSync>;
+
+  try {
+    stats = statSync(normalizedPath);
+  } catch {
+    return false;
+  }
+
+  if (!stats.isFile()) {
     return false;
   }
 
   response.writeHead(200, {
-    "content-type": getContentType(extname(normalizedPath)),
+    "content-length": stats.size,
+    "content-type": getContentType(extname(normalizedPath).toLowerCase()),
   });
-  createReadStream(normalizedPath).pipe(response);
+  const stream = createReadStream(normalizedPath);
+  stream.on("error", () => {
+    if (!response.headersSent) {
+      response.writeHead(500);
+    }
+    response.end();
+  });
+  stream.pipe(response);
   return true;
 }
 
@@ -614,10 +749,21 @@ function getContentType(extension: string): string {
   return (
     {
       ".css": "text/css; charset=utf-8",
+      ".gif": "image/gif",
       ".html": "text/html; charset=utf-8",
+      ".ico": "image/x-icon",
+      ".jpeg": "image/jpeg",
+      ".jpg": "image/jpeg",
       ".js": "text/javascript; charset=utf-8",
       ".json": "application/json; charset=utf-8",
+      ".png": "image/png",
       ".svg": "image/svg+xml",
+      ".txt": "text/plain; charset=utf-8",
+      ".webmanifest": "application/manifest+json",
+      ".webp": "image/webp",
+      ".woff": "font/woff",
+      ".woff2": "font/woff2",
+      ".xml": "application/xml; charset=utf-8",
     }[extension] ?? "application/octet-stream"
   );
 }

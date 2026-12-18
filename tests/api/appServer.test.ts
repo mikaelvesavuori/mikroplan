@@ -419,6 +419,191 @@ describe("AppServer", () => {
       database.close();
     }
   });
+
+  it("rejects malformed JSON bodies with 400 instead of 500", async () => {
+    const config = createTestConfig({ authEnabled: false });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const auth = new MikroPlanAuth(config);
+    const server = new AppServer({ auth, config, database, staticRoot: "." });
+
+    await server.start();
+    try {
+      const response = await fetch(`${server.getBaseUrl()}/api/workspace`, {
+        body: "this is not json",
+        headers: { "content-type": "application/json" },
+        method: "PUT",
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "Request body must be valid JSON." });
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
+
+  it("rejects workspace payloads with an invalid shape with 400", async () => {
+    const config = createTestConfig({ authEnabled: false });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const auth = new MikroPlanAuth(config);
+    const server = new AppServer({ auth, config, database, staticRoot: "." });
+
+    await server.start();
+    try {
+      const response = await fetch(`${server.getBaseUrl()}/api/workspace`, {
+        body: JSON.stringify({ foo: 1 }),
+        headers: { "content-type": "application/json" },
+        method: "PUT",
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "Workspace data is invalid." });
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
+
+  it("returns 400 instead of 500 when moving a card that does not exist", async () => {
+    const config = createTestConfig({ authEnabled: false });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const auth = new MikroPlanAuth(config);
+    const server = new AppServer({ auth, config, database, staticRoot: "." });
+
+    await server.start();
+    try {
+      const response = await fetch(`${server.getBaseUrl()}/api/cards/no-such-card/move`, {
+        body: JSON.stringify({ targetColumnId: "no-such-column", targetIndex: 0 }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      });
+
+      expect(response.status).toBe(400);
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
+
+  it("serves static assets with correct content types and refuses directories", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mikroplan-static-types-"));
+    const staticRoot = join(directory, "app");
+    mkdirSync(join(staticRoot, "subdir"), { recursive: true });
+    writeFileSync(join(staticRoot, "icon.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    writeFileSync(join(staticRoot, "manifest.webmanifest"), "{}");
+
+    const config = createTestConfig({ authEnabled: false });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const auth = new MikroPlanAuth(config);
+    const server = new AppServer({ auth, config, database, staticRoot });
+
+    await server.start();
+    try {
+      const icon = await fetch(`${server.getBaseUrl()}/icon.png`);
+      expect(icon.status).toBe(200);
+      expect(icon.headers.get("content-type")).toBe("image/png");
+
+      const manifest = await fetch(`${server.getBaseUrl()}/manifest.webmanifest`);
+      expect(manifest.status).toBe(200);
+      expect(manifest.headers.get("content-type")).toBe("application/manifest+json");
+
+      const directoryResponse = await fetch(`${server.getBaseUrl()}/subdir/`);
+      expect(directoryResponse.status).toBe(404);
+
+      rmSync(directory, { force: true, recursive: true });
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
+
+  it("sets security headers on API responses", async () => {
+    const config = createTestConfig({ authEnabled: false });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const auth = new MikroPlanAuth(config);
+    const server = new AppServer({ auth, config, database, staticRoot: "." });
+
+    await server.start();
+    try {
+      const response = await fetch(`${server.getBaseUrl()}/api/health`);
+
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("x-frame-options")).toBe("DENY");
+      expect(response.headers.get("content-security-policy")).toContain("script-src 'self'");
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
+
+  it("rate limits magic-link requests", async () => {
+    const email = "test@example.com";
+    const config = createTestConfig({ allowedEmails: [email], authEnabled: true });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const emailProvider = new InMemoryEmailProvider();
+    const auth = new MikroPlanAuth(config, { emailProvider });
+    const server = new AppServer({ auth, config, database, staticRoot: "." });
+
+    await server.start();
+    try {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const response = await fetch(`${server.getBaseUrl()}/api/auth/magic-link`, {
+          body: JSON.stringify({ email }),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        expect(response.status).toBe(202);
+      }
+
+      const limited = await fetch(`${server.getBaseUrl()}/api/auth/magic-link`, {
+        body: JSON.stringify({ email }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      });
+      expect(limited.status).toBe(429);
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
+
+  it("returns 401 instead of 500 for an invalid magic-link token", async () => {
+    const email = "test@example.com";
+    const config = createTestConfig({ allowedEmails: [email], authEnabled: true });
+    const database = new MikroPlanDatabase(":memory:");
+    database.migrate();
+    const emailProvider = new InMemoryEmailProvider();
+    const auth = new MikroPlanAuth(config, { emailProvider });
+    const server = new AppServer({ auth, config, database, staticRoot: "." });
+
+    await server.start();
+    try {
+      const response = await fetch(`${server.getBaseUrl()}/api/auth/verify`, {
+        body: JSON.stringify({ email, token: "bogus-token" }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      });
+
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "Invalid or expired sign-in link." });
+    } finally {
+      await server.stop();
+      auth.close();
+      database.close();
+    }
+  });
 });
 
 function readRevision(response: Response): number {

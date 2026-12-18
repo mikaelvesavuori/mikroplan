@@ -75,10 +75,8 @@ export async function importWorkspaceArchive(file: File): Promise<PlanWorkspace>
   }
 
   const manifestFile = files.get("manifest.json");
-  const manifest = manifestFile
-    ? (JSON.parse(decoder.decode(manifestFile)) as ArchiveManifest)
-    : ({ assets: [], format: "mikroplan-archive", version: 1 } satisfies ArchiveManifest);
-  const workspace = JSON.parse(decoder.decode(workspaceFile)) as Partial<PlanWorkspace>;
+  const manifest = parseManifest(manifestFile);
+  const workspace = parseWorkspace(decoder.decode(workspaceFile));
 
   workspace.assets = manifest.assets.flatMap((asset) => {
     const data = files.get(asset.path);
@@ -106,6 +104,54 @@ export async function importWorkspaceArchive(file: File): Promise<PlanWorkspace>
   });
 
   return normalizeWorkspace(workspace);
+}
+
+function parseManifest(manifestFile: Uint8Array | undefined): ArchiveManifest {
+  if (!manifestFile) {
+    return { assets: [], format: "mikroplan-archive", version: 1 };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(decoder.decode(manifestFile));
+  } catch {
+    throw new Error("Archive manifest.json is not valid JSON.");
+  }
+
+  const manifest = parsed as Partial<ArchiveManifest> | null;
+
+  if (!manifest || typeof manifest !== "object") {
+    throw new Error("Archive manifest.json must be an object.");
+  }
+
+  if (manifest.format !== "mikroplan-archive") {
+    throw new Error("Archive manifest.json has an unsupported format.");
+  }
+
+  if (manifest.version !== 1) {
+    throw new Error(`Archive format version ${String(manifest.version)} is not supported.`);
+  }
+
+  return {
+    assets: Array.isArray(manifest.assets) ? manifest.assets : [],
+    format: "mikroplan-archive",
+    version: 1,
+  };
+}
+
+function parseWorkspace(source: string): Partial<PlanWorkspace> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    throw new Error("Archive workspace.json is not valid JSON.");
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("Archive workspace.json must be an object.");
+  }
+
+  return parsed as Partial<PlanWorkspace>;
 }
 
 function writeZip(files: ZipEntry[]): Blob {
@@ -147,6 +193,10 @@ async function readZip(file: File): Promise<Map<string, Uint8Array>> {
   const files = new Map<string, Uint8Array>();
 
   for (let index = 0; index < entryCount; index++) {
+    if (centralDirectoryOffset + 46 > bytes.length) {
+      throw new Error("Archive central directory is truncated.");
+    }
+
     if (view.getUint32(centralDirectoryOffset, true) !== 0x02014b50) {
       throw new Error("Archive central directory is invalid.");
     }
@@ -157,12 +207,21 @@ async function readZip(file: File): Promise<Map<string, Uint8Array>> {
     const extraLength = view.getUint16(centralDirectoryOffset + 30, true);
     const commentLength = view.getUint16(centralDirectoryOffset + 32, true);
     const localHeaderOffset = view.getUint32(centralDirectoryOffset + 42, true);
+    const expectedCrc = view.getUint32(centralDirectoryOffset + 16, true);
     const name = decoder.decode(
       bytes.subarray(centralDirectoryOffset + 46, centralDirectoryOffset + 46 + nameLength),
     );
 
+    if (centralDirectoryOffset + 46 + nameLength + extraLength + commentLength > bytes.length) {
+      throw new Error("Archive central directory is truncated.");
+    }
+
     if (method !== 0) {
       throw new Error(`Archive entry is compressed and cannot be imported: ${name}`);
+    }
+
+    if (localHeaderOffset + 30 > bytes.length || localHeaderOffset < 0) {
+      throw new Error(`Archive entry has an invalid local header offset: ${name}`);
     }
 
     if (view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
@@ -172,7 +231,18 @@ async function readZip(file: File): Promise<Map<string, Uint8Array>> {
     const localNameLength = view.getUint16(localHeaderOffset + 26, true);
     const localExtraLength = view.getUint16(localHeaderOffset + 28, true);
     const dataStart = localHeaderOffset + 30 + localNameLength + localExtraLength;
-    files.set(name, bytes.slice(dataStart, dataStart + compressedSize));
+
+    if (dataStart + compressedSize > bytes.length) {
+      throw new Error(`Archive entry is truncated: ${name}`);
+    }
+
+    const data = bytes.slice(dataStart, dataStart + compressedSize);
+
+    if (crc32(data) !== expectedCrc) {
+      throw new Error(`Archive entry failed its CRC-32 check: ${name}`);
+    }
+
+    files.set(name, data);
     centralDirectoryOffset += 46 + nameLength + extraLength + commentLength;
   }
 

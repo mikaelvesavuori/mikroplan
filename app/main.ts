@@ -111,7 +111,26 @@ const toastRoot = queryElement<HTMLElement>("#toast-root");
 let ui: UiState;
 let unsubscribeWorkspaceEvents: (() => void) | null = null;
 
-void boot();
+void boot().catch((error: unknown) => {
+  console.error("Failed to start MikroPlan:", error);
+  renderBootFailure();
+});
+
+function renderBootFailure() {
+  app.innerHTML = `
+    <main class="auth-screen">
+      <div class="auth-card" role="alert">
+        <div class="auth-brand">MikroPlan</div>
+        <div class="auth-copy">
+          <h1>MikroPlan could not start</h1>
+          <p>Something went wrong while loading your boards. Check the console for details, then reload to try again.</p>
+        </div>
+        <button class="auth-secondary" id="boot-retry" type="button">Reload</button>
+      </div>
+    </main>
+  `;
+  document.getElementById("boot-retry")?.addEventListener("click", () => window.location.reload());
+}
 
 async function boot() {
   const config = await loadRuntimeConfig();
@@ -193,6 +212,10 @@ async function boot() {
 }
 
 function bindEvents() {
+  window.addEventListener("unhandledrejection", (event) => {
+    console.error("Unexpected error:", event.reason);
+    showToast(event.reason instanceof Error ? event.reason.message : "Something went wrong");
+  });
   document.addEventListener("click", handleClick);
   document.addEventListener("submit", handleSubmit);
   document.addEventListener("change", handleChange);
@@ -218,6 +241,12 @@ function startCollaboration() {
 async function handleWorkspaceEvent(event: WorkspaceEvent, repository: HttpPlanRepository) {
   if (event.type === "CONNECTED") {
     ui.syncStatus = "live";
+    render();
+    return;
+  }
+
+  if (event.type === "DISCONNECTED") {
+    ui.syncStatus = "offline";
     render();
     return;
   }
@@ -1590,19 +1619,23 @@ async function handleSubmit(event: SubmitEvent) {
     const nextTitle = String(data.get("title") ?? "");
     const nextDescription = String(data.get("description") ?? "");
 
+    let nextWorkspace: PlanWorkspace;
+    try {
+      nextWorkspace = updateCard(ui.workspace, cardId, {
+        assigneeIds,
+        description: nextDescription,
+        dueDate,
+        labelIds,
+        title: nextTitle,
+      });
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not save card");
+      return;
+    }
+
     ui.selectedCardId = "";
     ui.detailFields = createDetailFieldState();
-    if (
-      await mutate(
-        updateCard(ui.workspace, cardId, {
-          assigneeIds,
-          description: nextDescription,
-          dueDate,
-          labelIds,
-          title: nextTitle,
-        }),
-      )
-    ) {
+    if (await mutate(nextWorkspace)) {
       showToast("Card saved");
     }
   }
@@ -1658,7 +1691,10 @@ async function handleChange(event: Event) {
         const importedWorkspace = isArchive
           ? await importWorkspaceArchive(file)
           : importWorkspace(await file.text());
-        if (
+
+        if (!importedWorkspace.boards.some((board) => !board.archived)) {
+          showToast("Nothing to import: the backup has no boards");
+        } else if (
           await mutate(addImportedWorkspace(ui.workspace, importedWorkspace), {
             resolveConflict: (latestWorkspace) =>
               addImportedWorkspace(latestWorkspace, importedWorkspace),
@@ -1870,6 +1906,10 @@ async function handleKeyboard(event: KeyboardEvent) {
   }
 
   if (event.key === "Escape") {
+    if (isTextInput(event.target)) {
+      return;
+    }
+
     if (ui.boardMenuOpen) {
       ui.boardMenuOpen = false;
       render();
@@ -1996,7 +2036,16 @@ async function handleDrop(event: DragEvent) {
 
 async function handleColumnTitleBlur(target: HTMLInputElement) {
   const columnId = target.dataset.columnTitle ?? "";
-  await mutate(updateColumn(ui.workspace, columnId, { title: target.value }));
+
+  try {
+    await mutate(updateColumn(ui.workspace, columnId, { title: target.value }));
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Could not rename column");
+    const column = ui.workspace.columns.find((entry) => entry.id === columnId);
+    if (column) {
+      target.value = column.title;
+    }
+  }
 }
 
 async function handleBoardTitleBlur(target: HTMLInputElement) {
@@ -2088,7 +2137,15 @@ async function postSelectedCardComment(): Promise<void> {
     return;
   }
 
-  if (await mutate(addCardComment(ui.workspace, { cardId, text }))) {
+  let nextWorkspace: PlanWorkspace;
+  try {
+    nextWorkspace = addCardComment(ui.workspace, { cardId, text });
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "Could not post comment");
+    return;
+  }
+
+  if (await mutate(nextWorkspace)) {
     ui.selectedCardId = cardId;
     showToast("Comment posted");
   }
@@ -2288,7 +2345,15 @@ async function mutate(nextWorkspace: PlanWorkspace, options: MutateOptions = {})
   return persisted;
 }
 
+let persistChain: Promise<boolean> = Promise.resolve(true);
+
 async function persist(options: MutateOptions = {}): Promise<boolean> {
+  const result = persistChain.then(() => persistWorkspace(options));
+  persistChain = result.catch(() => false);
+  return result;
+}
+
+async function persistWorkspace(options: MutateOptions = {}): Promise<boolean> {
   if (ui.config.mode === "api") {
     ui.syncStatus = "syncing";
   }
@@ -2628,15 +2693,16 @@ async function completeMagicLinkIfPresent(
 
   try {
     await repository.verifyMagicLink(email, token);
-    url.searchParams.delete("token");
-    url.searchParams.delete("email");
-    history.replaceState(null, "", `${url.pathname}${url.search}`);
     return { error: false, message: "Signed in." };
   } catch (error) {
     return {
       error: true,
       message: error instanceof Error ? error.message : "Could not verify magic link.",
     };
+  } finally {
+    url.searchParams.delete("token");
+    url.searchParams.delete("email");
+    history.replaceState(null, "", `${url.pathname}${url.search}`);
   }
 }
 
